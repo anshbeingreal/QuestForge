@@ -686,6 +686,17 @@ body.game .scroller{display:none}
 .gwin .gi.dim{opacity:.55;filter:grayscale(.6)}
 .gwin .go{position:absolute;left:-2px;top:-2px;width:25px;height:25px;image-rendering:pixelated;pointer-events:none}
 .gwin .gh{position:absolute;inset:-2px;border:2px solid transparent;pointer-events:none}
+
+#gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,10,14,.97)}
+#gate[hidden]{display:none}
+#gate .gcard{max-width:380px;width:100%;text-align:center;padding:26px 22px;background:#2b2b2b;border:3px solid #000;box-shadow:inset 0 0 0 3px #5a5a5a;color:#f2f2f2}
+#gate h2{margin:0 0 10px;font-size:22px}
+#gate p{margin:0 0 18px;font-size:14.5px;line-height:1.5;opacity:.9}
+#gate .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px 14px;font-size:16px;font-weight:600;background:#fff;color:#1f1f1f;border:3px solid #000;cursor:pointer}
+#gate .gmsg{min-height:18px;margin:12px 0 0;font-size:13px;color:#ffb4a8}
+#gate .gsmall{margin:14px 0 0;font-size:12px;opacity:.7}
+body.locked{overflow:hidden}
+.bgup{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
 </head>
 <body>
@@ -746,7 +757,7 @@ body.game .scroller{display:none}
     <aside class="inspector" id="qPanel"></aside>
   </div>
 </main>
-<footer class="legal"><p><b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b></p><p>Your quests stay in this browser. Use Export to keep a copy. <a href="privacy.html">Privacy</a> &middot; <a href="index.html">Home</a></p></footer>
+<footer class="legal"><p><b>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</b></p><p>Your quests are saved in this browser, and to your account when you are signed in. Use Export to keep a copy. <span id="cloudSt"></span> <a href="privacy.html">Privacy</a> &middot; <a href="index.html">Home</a></p></footer>
 
 <dialog id="dExp">
   <div class="dhead">
@@ -779,6 +790,15 @@ body.game .scroller{display:none}
   </div>
 </dialog>
 
+<div id="gate" hidden>
+  <div class="gcard">
+    <h2>Sign in to open the editor</h2>
+    <p>Your quests are saved to your account, so you can come back on any device and keep working.</p>
+    <button class="gbtn" data-act="google"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+    <div id="gateMsg" class="gmsg"></div>
+    <p class="gsmall">We only use your email to sign you in and save your project. No ads, no selling data.</p>
+  </div>
+</div>
 <dialog id="dPack">
   <div class="dhead">
     <div><h2>Build a pack</h2><p>Bake your quests into an installable .mcaddon.</p></div>
@@ -810,7 +830,7 @@ body.game .scroller{display:none}
       <label class="btn sm" for="addonFile"><span data-i="plus"></span>Load addon</label>
       <label class="btn sm" for="pngFile">Upload PNG</label><input type="file" id="pngFile" accept="image/png" multiple hidden>
       <input type="file" id="addonFile" accept=".mcaddon,.mcpack,.zip" multiple hidden>
-      <span class="hint" id="pkStat"></span>
+      <span class="hint" id="pkStat">Upload PNG: PNG files only, up to 256 x 256 px and 150 KB each (16 x 16 or 32 x 32 is perfect).</span>
     </div>
     <button class="btn sm ghost" data-act="clearlib">Clear library</button>
   </div>
@@ -877,12 +897,12 @@ let S={chapters:[{id:'beginning',title:'The Beginning',side:false,quests:[]}],ci
 let sel=null,moving=false,chapterOpen=false,mode='edit',pv=null;
 const doneSet=new Set();
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.chapters&&j.chapters.length)S=j}catch(e){}
-S.ci=Math.min(S.ci||0,S.chapters.length-1);S.assets=S.assets||{};
+S.ci=Math.min(S.ci||0,S.chapters.length-1);S.assets=S.assets||{};S.bgs=S.bgs||{};
 
 const ch=()=>S.chapters[S.ci];
 const allQ=()=>S.chapters.flatMap(c=>c.quests);
 const cur=()=>ch().quests.find(q=>q.id===sel);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}hist()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}hist();if(typeof cloudQueue==='function')cloudQueue()};
 
 /* ---------------- validation ---------------- */
 function problems(){
@@ -1378,8 +1398,15 @@ document.addEventListener('click',e=>{
     case 'arrowundo':arrowUndo();break;
     case 'arrowcancel':arrowCancel();break;
     case 'arrowdel':ch().arrows.splice(+el.dataset.i,1);if(!ch().arrows.length)delete ch().arrows;refresh();break;
-    case 'sendlink':sendLink();break;
-    case 'logout':e.preventDefault();try{localStorage.removeItem(AUTHKEY)}catch(_){}drawAuth();break;
+    case 'google':googleLogin();break;
+    case 'logout':e.preventDefault();try{localStorage.removeItem(AUTHKEY)}catch(_){}cloudReady=false;try{$('#dPack').close()}catch(_){}showGate('');break;
+    case 'bgremove':{const n=ch().bg;if(S.bgs&&S.bgs[n]){delete S.bgs[n];S.chapters.forEach(c=>{if(c.bg===n)delete c.bg});save();refresh();toast('Upload removed')}break}
+    case 'clearchapter':
+      arm(el,'Tap again to delete',()=>{ch().quests=[];delete ch().arrows;sel=null;chapterOpen=true;save();refresh();toast('Chapter cleared')});
+      break;
+    case 'clearall':
+      arm(el,'Tap again to delete everything',()=>{S.chapters=[{id:'beginning',title:'The Beginning',side:false,quests:[]}];S.ci=0;sel=null;chapterOpen=false;doneSet.clear();save();refresh();toast('Everything deleted. Undo brings it back.')});
+      break;
     case 'clearlib':Object.keys(LIB).forEach(k=>delete LIB[k]);saveLib();fillLists();renderPicker();$('#pkStat').textContent='Library cleared.';break;
     case 'pvclaim':{
       const q=allQ().find(a=>a.id===pv);if(!q||qState(q)==='locked')return;
@@ -1473,7 +1500,7 @@ function doImport(){
     const j=JSON.parse($('#impTxt').value.trim());
     const list=Array.isArray(j)?j:j.chapters;
     if(!Array.isArray(list))throw new Error('No chapters found.');
-    S={ci:0,assets:S.assets||{},chapters:list.map((c,i)=>({
+    S={ci:0,assets:S.assets||{},bgs:S.bgs||{},chapters:list.map((c,i)=>({
       ...c,
       id:String(c.id??'c'+i),
       title:String(c.title??'Chapter'),
@@ -1544,7 +1571,7 @@ function undo(d){
   if(n<0||n>=H.length)return;
   hi=n;S=JSON.parse(H[hi]);
   if(S.ci>=S.chapters.length)S.ci=0;
-  sel=null;moving=false;chapterOpen=false;refresh();
+  sel=null;moving=false;chapterOpen=false;refresh();save();
 }
 
 /* ---------------- item library (icons from addons) ---------------- */
@@ -1867,11 +1894,15 @@ function buildPack(buf,extra=[]){
     '// Generated by Questbook\nexport const STARTER_CHAPTERS = '+
     JSON.stringify(compact().chapters,null,1)+';\n'
   );
+  const rpH=ents.find(x=>x.name.endsWith('textures/ui/cqb/frames/slot.png'));
+  const rp=rpH?rpH.name.slice(0,rpH.name.length-'textures/ui/cqb/frames/slot.png'.length):'CustomQuestbook_RP/';
+  const skip=new Set(extra.filter(f=>f.replace).map(f=>rp+f.name));
   const out=[],cds=[];
   let off=0;
   const push=a=>{out.push(a);off+=a.length};
 
   for(const x of ents){
+    if(skip.has(x.name))continue;
     const start=off;
     if(x===hit){
       const nb=te.encode(x.name),c=w32(crc(data)),sz=w32(data.length),nl=w16(nb.length);
@@ -1885,8 +1916,6 @@ function buildPack(buf,extra=[]){
       cds.push(c);
     }
   }
-  const rpHit=ents.find(x=>x.name.endsWith('textures/ui/cqb/frames/slot.png'));
-  const rp=rpHit?rpHit.name.slice(0,rpHit.name.length-'textures/ui/cqb/frames/slot.png'.length):'CustomQuestbook_RP/';
   for(const f of extra){
     const start=off,nb=te.encode(rp+f.name),c=w32(crc(f.data)),sz=w32(f.data.length),nl=w16(nb.length);
     push(Uint8Array.from([0x50,0x4b,3,4,20,0,0,0,0,0,0,0,0x21,0,...c,...sz,...sz,...nl,0,0]));
@@ -2027,8 +2056,8 @@ function drawLines(qs,pvm,s){
 /* ---------- chapter settings: background, icon, lines, arrows ---------- */
 function chapterExtra(c){
   const bgSel=Number.isInteger(c.bg)?c.bg:null;
-  const opts=`<option value="">Auto (by chapter order)</option>`+BG_NAMES.map((n,i)=>`<option value="${i}" ${bgSel===i?'selected':''}>${i+1}. ${n}</option>`).join('');
-  const thumb=ASSETS.t['cqb/backgrounds/'+(bgSel!==null?bgSel:S.ci%BG_NAMES.length)];
+  const opts=`<option value="">Auto (by chapter order)</option>`+BG_NAMES.map((n,i)=>`<option value="${i}" ${bgSel===i?'selected':''}>${i+1}. ${S.bgs&&S.bgs[i]?'Your upload: '+esc(S.bgs[i].name):n}</option>`).join('');
+  const thumb=bgTex(bgSel!==null?bgSel:S.ci%BG_NAMES.length);
   const arr=(c.arrows||[]).map((a,i)=>`<div class="arow"><span>Arrow ${i+1} &middot; ${a.length} points</span><button class="ibtn" data-act="arrowdel" data-i="${i}" aria-label="Delete arrow" title="Delete arrow">${I.x}</button></div>`).join('');
   const tool=arrowMode
     ? `<div class="hint" style="margin:0 0 8px">Tap cells in order, ${arrowDraft.length} so far. A leg goes sideways first, then up or down. It points from the first cell to the last.</div>
@@ -2046,11 +2075,17 @@ function chapterExtra(c){
     <label class="lbl">Background</label>
     <select data-c="bg">${opts}</select>
     ${thumb?`<img class="bgthumb" src="${thumb}" alt="">`:''}
+    <div class="bgup"><label class="btn sm" for="bgFile">${I.plus}Upload background</label><input type="file" id="bgFile" accept="image/png" hidden>${bgSel!==null&&S.bgs&&S.bgs[bgSel]?`<button class="btn sm danger" data-act="bgremove">Remove this upload</button>`:''}</div>
+    <div class="hint">PNG only, up to 1024 x 1024 px and 600 KB. A wide, darker picture (about 16:10, like 512 x 320) keeps quests easy to see. You can upload up to 4. They replace backgrounds 13 to 16 in the list.</div>
     <label class="lbl" style="margin-top:18px">Lines and arrows</label>
     <label class="switch"><input type="checkbox" data-c="autoLines" ${c.autoLines!==false?'checked':''}><span class="track"></span>Draw lines from quest requirements</label>
     <div class="hint">Turn this off to draw every line yourself with arrows. Drag a quest to move it.</div>
     ${arr}
-    ${tool}`;
+    ${tool}
+    <label class="lbl" style="margin-top:22px">Start over</label>
+    <button class="btn danger" data-act="clearchapter" style="width:100%">Delete all quests in this chapter</button>
+    <button class="btn danger" data-act="clearall" style="width:100%;margin-top:8px">Delete everything and restart</button>
+    <div class="hint">Tap twice to confirm. The undo arrow at the top brings it back.</div>`;
 }
 
 /* ---------- more task and reward types ---------- */
@@ -2184,7 +2219,7 @@ function drawGame(){
     <div class="gin">
       <div class="gside">${side}</div>
       <div class="gmap"><div class="gtitle">${esc(c.title||c.id)}</div>
-        <div class="gview" style="background-image:url(${T['cqb/backgrounds/'+bgN]||''});${px}"><div class="gboard" style="width:${COLS*52+2}px;height:${ROWS*52+2}px">${cells}</div></div>
+        <div class="gview" style="background-image:url(${bgTex(bgN)||''});${px}"><div class="gboard" style="width:${COLS*52+2}px;height:${ROWS*52+2}px">${cells}</div></div>
       </div>
     </div></div></div>
     <div class="hint" style="margin:8px 2px 0">Board, lines, slots and backgrounds use the real textures from your addon. Scroll sideways like in game.</div>`;
@@ -2258,15 +2293,86 @@ async function buildFlow(){
   try{
     const buf=await getTemplateBuf();
     const bad=problems();
-    const extra=usedCustom().map(k=>({name:'textures/ui/cqb/custom/'+k+'.png',data:dataToBytes(S.assets[k])}));
+    const extra=[...usedCustom().map(k=>({name:'textures/ui/cqb/custom/'+k+'.png',data:dataToBytes(S.assets[k])})),...Object.entries(S.bgs||{}).map(([n,v])=>({name:'textures/ui/cqb/backgrounds/'+n+'.png',data:dataToBytes(v.url),replace:true}))];
     dl(buildPack(buf,extra),'My_Questbook.mcaddon');
-    m.textContent='Done — open the downloaded file to install it.'+(extra.length?` (${extra.length} custom icon${extra.length>1?'s':''} included.)`:'')+(bad.length?` (${bad.length} issue${bad.length>1?'s':''} still listed.)`:'');
+    m.textContent='Done — open the downloaded file to install it.'+(extra.length?` (${extra.length} custom image${extra.length>1?'s':''} included.)`:'')+(bad.length?` (${bad.length} issue${bad.length>1?'s':''} still listed.)`:'');
   }catch(e){m.textContent='Could not build: '+e.message}
 }
 
 ingestHash();syncCust();fetchAssets();
+/* ===== v3: Google sign-in, entry gate, cloud save, background upload ===== */
+const bgTex=n=>(S.bgs&&S.bgs[n]&&S.bgs[n].url)||ASSETS.t['cqb/backgrounds/'+n];
+async function addBg(f){
+  try{
+    if(f.size>600*1024)throw new Error('the file is over 600 KB');
+    const b=new Uint8Array(await f.arrayBuffer());
+    if(!(b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47))throw new Error('it is not a PNG file');
+    const w=((b[16]<<24)|(b[17]<<16)|(b[18]<<8)|b[19])>>>0,h=((b[20]<<24)|(b[21]<<16)|(b[22]<<8)|b[23])>>>0;
+    if(w>1024||h>1024)throw new Error(`${w}x${h} is too big (max 1024x1024)`);
+    S.bgs=S.bgs||{};
+    const slot=[15,14,13,12].find(k=>!S.bgs[k]);
+    if(slot===undefined)throw new Error('you already have 4 uploads, remove one first');
+    S.bgs[slot]={name:f.name.replace(/\.png$/i,'').slice(0,30),url:'data:image/png;base64,'+b64(b)};
+    if(JSON.stringify(S).length>4300000){delete S.bgs[slot];throw new Error('too much is stored, remove an old upload first')}
+    ch().bg=slot;save();refresh();toast('Background added');
+  }catch(e){toast('Could not add it: '+e.message)}
+}
+function showGate(msg){const g=$('#gate');if(!g)return;g.hidden=false;document.body.classList.add('locked');$('#gateMsg').textContent=msg||''}
+function hideGate(){const g=$('#gate');if(g)g.hidden=true;document.body.classList.remove('locked')}
+function googleLogin(){
+  $('#gateMsg').textContent='Opening Google…';
+  location.href=`${CONFIG.SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}`;
+}
+function drawAuth(){
+  const box=$('#authBox');if(!box)return;
+  if(!authOn()){box.innerHTML='';return}
+  const s=getSess();
+  box.innerHTML=s
+    ?`<div class="hint" style="margin:0">Signed in as <b>${esc(s.email||'your Google account')}</b> &middot; <a href="#" data-act="logout">Sign out</a></div><div class="hint" style="margin:0">${esc(cloudMsg)}</div>`
+    :`<button class="btn pri" data-act="google">Continue with Google</button>`;
+}
+let cloudReady=false,cloudT=0,cloudMsg='';
+const setCloud=m=>{cloudMsg=m;const e=$('#cloudSt');if(e)e.textContent=m?'· '+m:''};
+const cloudHeaders=async()=>({apikey:CONFIG.SUPABASE_ANON_KEY,Authorization:'Bearer '+await authToken(),'Content-Type':'application/json'});
+const hasWork=x=>x.chapters.some(c=>c.quests.length);
+async function cloudLoad(){
+  try{
+    const h=await cloudHeaders();
+    const r=await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/projects?select=data`,{headers:h});
+    if(!r.ok)throw new Error(r.status);
+    const rows=await r.json();
+    if(rows.length&&rows[0].data&&rows[0].data.chapters&&rows[0].data.chapters.length){
+      const local=JSON.stringify(S);
+      if(hasWork(S)&&local!==JSON.stringify(rows[0].data)){try{localStorage.setItem('qf-local-backup',local)}catch(e){}}
+      S=rows[0].data;S.assets=S.assets||{};S.bgs=S.bgs||{};S.ci=Math.min(S.ci||0,S.chapters.length-1);
+      syncCust();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      H=[JSON.stringify(S)];hi=0;sel=null;chapterOpen=false;refresh();
+      setCloud('Loaded from your account');
+      cloudReady=true;
+    }else{cloudReady=true;cloudQueue(true)}
+  }catch(e){cloudReady=false;setCloud('Not saving online yet ('+e.message+')')}
+}
+function cloudQueue(now){if(!cloudReady)return;clearTimeout(cloudT);cloudT=setTimeout(cloudSave,now?0:1500)}
+async function cloudSave(){
+  try{
+    const h=await cloudHeaders();h.Prefer='resolution=merge-duplicates,return=minimal';
+    const body=JSON.stringify({user_id:jwtInfo(getSess().token).sub,data:S,updated_at:new Date().toISOString()});
+    if(body.length>6000000){setCloud('Too big to save online, remove large images');return}
+    const r=await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/projects?on_conflict=user_id`,{method:'POST',headers:h,body});
+    setCloud(r.ok?'Saved to your account':'Online save failed ('+r.status+')');
+  }catch(e){setCloud('Online save failed')}
+}
+async function initAuth(){
+  if(!authOn())return;
+  const m=location.hash.match(/error_description=([^&]+)/);
+  try{await authToken()}catch(e){showGate(m?decodeURIComponent(m[1].replace(/\+/g,' ')):'');return}
+  hideGate();await cloudLoad();
+}
+initAuth();
+
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='bgFile'){const f=t.files[0];t.value='';if(f)addBg(f);return}
   if(t.id==='pngFile'){const fl=[...t.files];t.value='';addPngs(fl);return}
   if(t.id==='tpl'&&t.files[0]){t.files[0].arrayBuffer().then(b=>loadAssets(new Uint8Array(b)))}
   if(t.dataset&&t.dataset.tysel){
